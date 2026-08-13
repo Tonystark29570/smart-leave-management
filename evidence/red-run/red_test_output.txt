@@ -1,0 +1,42 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.4, pytest-9.1.1, pluggy-1.6.0
+rootdir: C:\Users\SIVA\Desktop\PROJECTS\Smart leave
+configfile: pytest.ini
+collected 4 items
+
+tests\test_leave_approval.py F..                                         [ 75%]
+tests\test_e2e_playwright.py .                                           [100%]
+
+================================== FAILURES ===================================
+_________________________ test_manager_approve_leave __________________________
+
+client = <FlaskClient <Flask 'app'>>, setup_users_and_request = 1
+app = <Flask 'app'>
+
+    def test_manager_approve_leave(client, setup_users_and_request, app):
+        req_id = setup_users_and_request
+    
+        # Login as Manager
+        client.post('/login', data={'email': 'mgr@tactive.com', 'password': 'Pass'})
+    
+        response = client.post(f'/manager/request/{req_id}/approve', data={
+            'manager_comment': 'Approved! Have a great trip.'
+        }, follow_redirects=True)
+    
+        assert b"approved successfully" in response.data
+    
+        with app.app_context():
+            req = db.session.get(LeaveRequest, req_id)
+            assert req.status == 'APPROVED'
+            assert req.manager_comment == 'Approved! Have a great trip.'
+    
+            # Check balance reduced (Initial Casual Leave 12 - 3 = 9)
+            balance = LeaveBalance.query.filter_by(user_id=req.employee_id).first()
+>           assert balance.casual_leave == 9
+E           assert 12 == 9
+E            +  where 12 = <LeaveBalance 2>.casual_leave
+
+tests\test_leave_approval.py:68: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_leave_approval.py::test_manager_approve_leave - assert 12 == 9
+======================== 1 failed, 3 passed in 10.11s =========================

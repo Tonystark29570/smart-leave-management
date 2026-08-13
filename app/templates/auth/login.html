@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Login — Smart Leave System{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="glass-panel auth-card">
+        <div class="auth-header">
+            <h1>Welcome Back</h1>
+            <p>Sign in to manage your leave requests</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.login') }}">
+            <div class="form-group">
+                <label for="email" class="form-label">Email Address</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="name@tactive.com" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1.5rem;">Sign In</button>
+        </form>
+
+        <div style="margin-top: 1.5rem; text-align: center; font-size: 0.88rem; color: var(--text-muted);">
+            Don't have an account? <a href="{{ url_for('auth.register') }}">Register here</a>
+        </div>
+
+        <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-color); font-size: 0.8rem; color: var(--text-dim);">
+            <strong>Demo Credentials:</strong><br>
+            Employee: <code>employee@tactive.com</code> / <code>Employee@123</code><br>
+            Manager: <code>manager@tactive.com</code> / <code>Manager@123</code>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Apply for Leave — Smart Leave System{% endblock %}
+
+{% block content %}
+<div style="max-width: 680px; margin: 0 auto;">
+    <div class="glass-panel">
+        <div style="margin-bottom: 2rem;">
+            <h1 style="font-family: var(--font-heading); font-size: 1.8rem; font-weight: 700;">Apply for Leave</h1>
+            <p style="color: var(--text-muted);">Fill in the details to submit your leave application for manager review.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('employee.apply_leave') }}" id="leaveForm">
+            <div class="form-group">
+                <label for="leave_type" class="form-label">Leave Type</label>
+                <select id="leave_type" name="leave_type" class="form-control" required>
+                    <option value="" disabled selected>Select Leave Type</option>
+                    <option value="Casual Leave">Casual Leave (Available: {{ balance.casual_leave if balance else 0 }})</option>
+                    <option value="Sick Leave">Sick Leave (Available: {{ balance.sick_leave if balance else 0 }})</option>
+                    <option value="Earned Leave">Earned Leave (Available: {{ balance.earned_leave if balance else 0 }})</option>
+                </select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label for="start_date" class="form-label">Start Date</label>
+                    <input type="date" id="start_date" name="start_date" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="end_date" class="form-label">End Date</label>
+                    <input type="date" id="end_date" name="end_date" class="form-control" required>
+                </div>
+            </div>
+
+            <div id="dayCountContainer" style="display: none; background: var(--primary-light); border: 1px solid var(--border-color-glow); padding: 0.85rem 1rem; border-radius: var(--radius-sm); margin-bottom: 1.25rem; font-size: 0.95rem; color: #a5b4fc;">
+                Total Calculated Leave Duration: <strong id="calculatedDays">0</strong> day(s)
+            </div>
+
+            <div class="form-group">
+                <label for="reason" class="form-label">Reason for Leave</label>
+                <textarea id="reason" name="reason" rows="4" class="form-control" placeholder="Please provide a clear reason for your leave request..." required></textarea>
+            </div>
+
+            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                <button type="submit" class="btn btn-primary" style="flex: 1;">Submit Leave Request</button>
+                <a href="{{ url_for('employee.dashboard') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const startDateInput = document.getElementById('start_date');
+    const endDateInput = document.getElementById('end_date');
+    const dayCountContainer = document.getElementById('dayCountContainer');
+    const calculatedDaysSpan = document.getElementById('calculatedDays');
+
+    // Set min date to today for UX
+    const todayStr = new Date().toISOString().split('T')[0];
+    startDateInput.setAttribute('min', todayStr);
+    endDateInput.setAttribute('min', todayStr);
+
+    function updateCalculatedDays() {
+        const startVal = startDateInput.value;
+        const endVal = endDateInput.value;
+        if (startVal && endVal) {
+            const start = new Date(startVal);
+            const end = new Date(endVal);
+            if (end >= start) {
+                const diffTime = Math.abs(end - start);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+                calculatedDaysSpan.textContent = diffDays;
+                dayCountContainer.style.display = 'block';
+                return;
+            }
+        }
+        dayCountContainer.style.display = 'none';
+    }
+
+    startDateInput.addEventListener('change', () => {
+        if (startDateInput.value) {
+            endDateInput.setAttribute('min', startDateInput.value);
+        }
+        updateCalculatedDays();
+    });
+
+    endDateInput.addEventListener('change', updateCalculatedDays);
+</script>
+{% endblock %}

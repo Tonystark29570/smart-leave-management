@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Leave History — Smart Leave System{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div>
+        <h1 style="font-family: var(--font-heading); font-size: 2rem; font-weight: 700;">Leave Application History</h1>
+        <p style="color: var(--text-muted);">Complete record of all leave requests submitted by you</p>
+    </div>
+    <a href="{{ url_for('employee.apply_leave') }}" class="btn btn-primary">
+        <span>+</span> New Leave Request
+    </a>
+</div>
+
+<div class="glass-panel">
+    {% if requests %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Req #</th>
+                        <th>Leave Type</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th>Total Days</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Manager Comment</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in requests %}
+                        <tr>
+                            <td>#{{ req.id }}</td>
+                            <td><strong>{{ req.leave_type }}</strong></td>
+                            <td>{{ req.start_date.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ req.end_date.strftime('%Y-%m-%d') }}</td>
+                            <td><strong>{{ req.total_days }}</strong></td>
+                            <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                {{ req.reason }}
+                            </td>
+                            <td>
+                                <span class="badge-status status-{{ req.status.lower() }}">
+                                    {{ req.status }}
+                                </span>
+                            </td>
+                            <td style="color: var(--text-muted); font-size: 0.88rem;">
+                                {{ req.manager_comment or '-' }}
+                            </td>
+                            <td style="display: flex; gap: 0.5rem; align-items: center;">
+                                <a href="{{ url_for('employee.request_details', request_id=req.id) }}" class="btn btn-secondary btn-sm">View</a>
+                                {% if req.status == 'PENDING' %}
+                                    <form method="POST" action="{{ url_for('employee.cancel_request', request_id=req.id) }}" style="display: inline;" onsubmit="return confirm('Are you sure you want to cancel this pending leave request?');">
+                                        <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+            <p>No leave requests found.</p>
+            <a href="{{ url_for('employee.apply_leave') }}" class="btn btn-primary btn-sm" style="margin-top: 1rem;">Apply for Leave</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

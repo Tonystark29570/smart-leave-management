@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Request #{{ req.id }} Details — Smart Leave System{% endblock %}
+
+{% block content %}
+<div style="max-width: 750px; margin: 0 auto;">
+    <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+        <h1 style="font-family: var(--font-heading); font-size: 1.8rem; font-weight: 700;">Leave Request #{{ req.id }}</h1>
+        {% if session.user_role == 'manager' %}
+            <a href="{{ url_for('manager.dashboard') }}" class="btn btn-secondary btn-sm">&larr; Back to Manager Dashboard</a>
+        {% else %}
+            <a href="{{ url_for('employee.leave_history') }}" class="btn btn-secondary btn-sm">&larr; Back to History</a>
+        {% endif %}
+    </div>
+
+    <div class="glass-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border-color);">
+            <div>
+                <span class="detail-label">Status</span>
+                <div>
+                    <span class="badge-status status-{{ req.status.lower() }}" style="font-size: 0.95rem; padding: 0.4rem 1rem;">
+                        {{ req.status }}
+                    </span>
+                </div>
+            </div>
+            <div style="text-align: right;">
+                <span class="detail-label">Submitted On</span>
+                <div style="color: var(--text-muted); font-size: 0.95rem;">
+                    {{ req.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-grid">
+            <div class="detail-item">
+                <div class="detail-label">Applicant Name</div>
+                <div class="detail-value">{{ req.employee.name }} ({{ req.employee.email }})</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Leave Type</div>
+                <div class="detail-value" style="color: var(--primary);">{{ req.leave_type }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Leave Duration</div>
+                <div class="detail-value">
+                    {{ req.start_date.strftime('%b %d, %Y') }} &rarr; {{ req.end_date.strftime('%b %d, %Y') }}
+                </div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Total Leave Days</div>
+                <div class="detail-value">{{ req.total_days }} day(s)</div>
+            </div>
+        </div>
+
+        <div class="detail-item" style="margin-top: 1.5rem;">
+            <div class="detail-label">Reason Provided</div>
+            <div style="font-size: 1rem; line-height: 1.6; color: var(--text-main); white-space: pre-wrap;">{{ req.reason }}</div>
+        </div>
+
+        {% if req.manager_comment %}
+            <div class="detail-item" style="margin-top: 1.5rem; background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3);">
+                <div class="detail-label" style="color: #fcd34d;">Manager Remarks / Rejection Reason</div>
+                <div style="font-size: 1rem; color: #fde047; white-space: pre-wrap;">{{ req.manager_comment }}</div>
+            </div>
+        {% endif %}
+
+        {% if session.user_role == 'employee' and req.status == 'PENDING' %}
+            <div style="margin-top: 2rem; pt-1rem; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end;">
+                <form method="POST" action="{{ url_for('employee.cancel_request', request_id=req.id) }}" onsubmit="return confirm('Are you sure you want to cancel this request?');">
+                    <button type="submit" class="btn btn-danger">Cancel Pending Request</button>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

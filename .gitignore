@@ -1,0 +1,41 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+
+# Virtual environment
+venv/
+env/
+.env
+.venv/
+
+# SQLite database (contains real data - don't commit)
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Flask secret key / environment variables
+.env
+*.env
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE files
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Playwright browser binaries
+/ms-playwright/
+
+# Test cache
+.pytest_cache/
+.coverage
+htmlcov/

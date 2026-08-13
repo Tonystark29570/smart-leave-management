@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Employee Dashboard — Smart Leave System{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div>
+        <h1 style="font-family: var(--font-heading); font-size: 2rem; font-weight: 700;">Employee Dashboard</h1>
+        <p style="color: var(--text-muted);">Overview of your leave balances and recent requests</p>
+    </div>
+    <a href="{{ url_for('employee.apply_leave') }}" class="btn btn-primary">
+        <span>+</span> Apply for Leave
+    </a>
+</div>
+
+<!-- Leave Balances Cards -->
+<div class="balance-grid">
+    <div class="balance-card casual">
+        <div class="balance-title">Casual Leave</div>
+        <div class="balance-count">{{ balance.casual_leave if balance else 0 }}</div>
+        <div class="balance-desc">Days Available</div>
+    </div>
+    <div class="balance-card sick">
+        <div class="balance-title">Sick Leave</div>
+        <div class="balance-count">{{ balance.sick_leave if balance else 0 }}</div>
+        <div class="balance-desc">Days Available</div>
+    </div>
+    <div class="balance-card earned">
+        <div class="balance-title">Earned Leave</div>
+        <div class="balance-count">{{ balance.earned_leave if balance else 0 }}</div>
+        <div class="balance-desc">Days Available</div>
+    </div>
+</div>
+
+<!-- Recent Leave Requests Table -->
+<div class="glass-panel" style="margin-top: 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h2 style="font-family: var(--font-heading); font-size: 1.35rem; font-weight: 600;">Recent Requests</h2>
+        <a href="{{ url_for('employee.leave_history') }}" style="font-size: 0.9rem; font-weight: 600;">View All History &rarr;</a>
+    </div>
+
+    {% if recent_requests %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Leave Type</th>
+                        <th>Dates</th>
+                        <th>Days</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in recent_requests %}
+                        <tr>
+                            <td><strong>{{ req.leave_type }}</strong></td>
+                            <td>{{ req.start_date.strftime('%b %d, %Y') }} - {{ req.end_date.strftime('%b %d, %Y') }}</td>
+                            <td>{{ req.total_days }} day(s)</td>
+                            <td style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                {{ req.reason }}
+                            </td>
+                            <td>
+                                <span class="badge-status status-{{ req.status.lower() }}">
+                                    {{ req.status }}
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('employee.request_details', request_id=req.id) }}" class="btn btn-secondary btn-sm">Details</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+            <p>You haven't submitted any leave requests yet.</p>
+            <a href="{{ url_for('employee.apply_leave') }}" class="btn btn-primary btn-sm" style="margin-top: 1rem;">Submit Your First Request</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

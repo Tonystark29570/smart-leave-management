@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Manager Dashboard — Smart Leave System{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+    <h1 style="font-family: var(--font-heading); font-size: 2rem; font-weight: 700;">Manager Approval Dashboard</h1>
+    <p style="color: var(--text-muted);">Review, approve, or reject employee leave requests</p>
+</div>
+
+<!-- Pending Requests Section -->
+<div class="glass-panel" style="margin-bottom: 2.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h2 style="font-family: var(--font-heading); font-size: 1.35rem; font-weight: 600;">
+            Pending Approval Requests 
+            <span style="background: var(--warning-light); color: #fcd34d; font-size: 0.85rem; padding: 0.2rem 0.6rem; border-radius: 20px; vertical-align: middle; margin-left: 0.5rem;">
+                {{ pending_requests|length }}
+            </span>
+        </h2>
+    </div>
+
+    {% if pending_requests %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Leave Type</th>
+                        <th>Dates & Duration</th>
+                        <th>Reason</th>
+                        <th>Available Balance</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in pending_requests %}
+                        {% set emp_bal = req.employee.balance.get_balance(req.leave_type) %}
+                        <tr>
+                            <td>
+                                <strong>{{ req.employee.name }}</strong><br>
+                                <span style="font-size: 0.8rem; color: var(--text-dim);">{{ req.employee.email }}</span>
+                            </td>
+                            <td><span style="color: #a5b4fc; font-weight: 600;">{{ req.leave_type }}</span></td>
+                            <td>
+                                {{ req.start_date.strftime('%b %d') }} - {{ req.end_date.strftime('%b %d, %Y') }}<br>
+                                <span style="font-size: 0.82rem; color: var(--text-muted);">{{ req.total_days }} day(s)</span>
+                            </td>
+                            <td style="max-width: 220px; white-space: pre-wrap; font-size: 0.88rem;">
+                                {{ req.reason }}
+                            </td>
+                            <td>
+                                <strong style="color: {% if emp_bal >= req.total_days %}var(--success){% else %}var(--danger){% endif %};">
+                                    {{ emp_bal }} days
+                                </strong>
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                    <!-- Approve Form -->
+                                    <form method="POST" action="{{ url_for('manager.approve_request', request_id=req.id) }}" style="display: inline;">
+                                        <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Approve leave for {{ req.employee.name }}? Balance will be deducted.');">
+                                            Approve
+                                        </button>
+                                    </form>
+
+                                    <!-- Reject Trigger Button -->
+                                    <button type="button" class="btn btn-danger btn-sm" onclick="openRejectModal({{ req.id }}, '{{ req.employee.name }}')">
+                                        Reject
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
+            <p style="font-size: 1.05rem;">🎉 No pending leave requests to review at this time.</p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- All Requests History Section -->
+<div class="glass-panel">
+    <div style="margin-bottom: 1.5rem;">
+        <h2 style="font-family: var(--font-heading); font-size: 1.35rem; font-weight: 600;">All Leave Requests Audit Log</h2>
+    </div>
+
+    {% if all_requests %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Req #</th>
+                        <th>Employee</th>
+                        <th>Leave Type</th>
+                        <th>Dates</th>
+                        <th>Days</th>
+                        <th>Status</th>
+                        <th>Manager Comment</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in all_requests %}
+                        <tr>
+                            <td>#{{ req.id }}</td>
+                            <td><strong>{{ req.employee.name }}</strong></td>
+                            <td>{{ req.leave_type }}</td>
+                            <td>{{ req.start_date.strftime('%Y-%m-%d') }} to {{ req.end_date.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ req.total_days }}</td>
+                            <td>
+                                <span class="badge-status status-{{ req.status.lower() }}">
+                                    {{ req.status }}
+                                </span>
+                            </td>
+                            <td style="max-width: 200px; color: var(--text-muted); font-size: 0.88rem;">
+                                {{ req.manager_comment or '-' }}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('employee.request_details', request_id=req.id) }}" class="btn btn-secondary btn-sm">View</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p style="color: var(--text-muted);">No historical records.</p>
+    {% endif %}
+</div>
+
+<!-- Rejection Modal -->
+<div class="modal-backdrop" id="rejectModal">
+    <div class="modal-box">
+        <h3 style="font-family: var(--font-heading); font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--danger);">
+            Reject Leave Request
+        </h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
+            Provide a mandatory rejection reason for employee <strong id="modalEmployeeName"></strong>.
+        </p>
+
+        <form method="POST" id="rejectForm" action="">
+            <div class="form-group">
+                <label for="manager_comment" class="form-label">Rejection Reason (Mandatory)</label>
+                <textarea id="manager_comment" name="manager_comment" rows="3" class="form-control" placeholder="Explain why this request is being rejected..." required></textarea>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem;">
+                <button type="button" class="btn btn-secondary" onclick="closeRejectModal()">Cancel</button>
+                <button type="submit" class="btn btn-danger">Confirm Rejection</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openRejectModal(requestId, employeeName) {
+        document.getElementById('modalEmployeeName').textContent = employeeName;
+        document.getElementById('rejectForm').action = `/manager/request/${requestId}/reject`;
+        document.getElementById('rejectModal').classList.add('active');
+    }
+
+    function closeRejectModal() {
+        document.getElementById('rejectModal').classList.remove('active');
+        document.getElementById('manager_comment').value = '';
+    }
+</script>
+{% endblock %}
